@@ -4,8 +4,6 @@ import io
 import numpy as np
 from flask import Flask, request, jsonify
 from flask_cors import CORS
-from tensorflow.keras.models import load_model
-from tensorflow.keras.preprocessing.image import load_img, img_to_array
 
 os.environ['TF_CPP_MIN_LOG_LEVEL'] = '3'
 
@@ -15,21 +13,33 @@ CORS(app)
 cls_names = ['minor', 'severe', 'completely_damaged']
 prd_map = {'car': 0, 'bottle': 1, 'box': 2, 'phone': 3, 'laptop': 4, 'chair': 5, 'table': 6, 'tv': 7, 'crate': 8, 'vase': 9}
 sz = 224
+mod = None
 mod_path = os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), 'model', 'damage_model.keras')
 
-if not os.path.exists(mod_path):
-    print('model not found at', mod_path, file=sys.stderr)
-    print('train it first: python model/train.py', file=sys.stderr)
-    sys.exit(1)
+print('checking model at', mod_path, flush=True)
 
-mod = load_model(mod_path)
+if not os.path.exists(mod_path):
+    print('model not found', flush=True)
+else:
+    try:
+        from tensorflow.keras.models import load_model
+        from tensorflow.keras.preprocessing.image import load_img, img_to_array
+        mod = load_model(mod_path)
+        print('model loaded', flush=True)
+    except Exception as e:
+        print('model load failed:', str(e), flush=True)
 
 @app.route('/')
 def h():
+    if mod is None:
+        return jsonify({'status': 'no model', 'path': mod_path, 'exists': os.path.exists(mod_path)})
     return jsonify({'status': 'ok'})
 
 @app.route('/predict', methods=['POST'])
 def predict():
+    global mod
+    if mod is None:
+        return jsonify({'error': 'model not loaded'}), 500
     if 'file' not in request.files:
         return jsonify({'error': 'no file'}), 400
     f = request.files['file']
