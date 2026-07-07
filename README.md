@@ -2,8 +2,6 @@
 
 ## Dataset
 
-Download a damage classification dataset from Kaggle, e.g.:
-
 https://www.kaggle.com/datasets/lplab/real-car-damage
 
 Organize images under `dataset/train/` and `dataset/val/` into folders named like:
@@ -13,9 +11,31 @@ Organize images under `dataset/train/` and `dataset/val/` into folders named lik
 
 The prefix before the underscore is the product name; the part after is the damage level.
 
-## Steps
+## Local
 
 1. `pip install -r requirements.txt`
 2. `python model/train.py`
 3. `python backend/app.py`
-4. Open `frontend/index.html` in a browser
+4. Open `frontend/index.html`
+
+## Deploy
+
+### Backend on Render
+
+1. Push this repo to GitHub.
+2. On [render.com](https://render.com), create a **Web Service**.
+3. Connect your GitHub repo.
+4. Set:
+   - **Root Directory**: (leave blank)
+   - **Build Command**: `pip install -r requirements.txt`
+   - **Start Command**: `gunicorn backend.wsgi:app`
+5. Deploy. Copy the `.onrender.com` URL.
+
+### Frontend on Vercel
+
+1. On [vercel.com](https://vercel.com), create a new project.
+2. Connect the same GitHub repo.
+3. Set **Root Directory** to `frontend/`.
+4. Deploy.
+5. In `frontend/index.html`, replace `var API = 'http://127.0.0.1:5000'` with your Render URL (e.g. `var API = 'https://your-app.onrender.com'`).
+6. Push the change — Vercel auto-redeploys.

@@ -98,6 +98,8 @@ h1 {
 </div>
 
 <script>
+var API = 'http://127.0.0.1:5000';
+
 const drop = document.getElementById('drop');
 const res = document.getElementById('res');
 const prd_inp = document.getElementById('prd_inp');
@@ -141,7 +143,7 @@ function send(file) {
     let fd = new FormData();
     fd.append('file', file);
     fd.append('product_name', pn);
-    fetch('http://127.0.0.1:5000/predict', {
+    fetch(API + '/predict', {
         method: 'POST',
         body: fd
     })

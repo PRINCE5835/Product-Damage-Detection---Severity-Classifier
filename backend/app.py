@@ -24,6 +24,10 @@ if not os.path.exists(mod_path):
 
 mod = load_model(mod_path)
 
+@app.route('/')
+def h():
+    return jsonify({'status': 'ok'})
+
 @app.route('/predict', methods=['POST'])
 def predict():
     if 'file' not in request.files:
@@ -47,4 +51,5 @@ def predict():
     return jsonify({'damage': label, 'confidence': conf, 'product': prd_nm})
 
 if __name__ == '__main__':
-    app.run(host='0.0.0.0', port=5000, debug=False)
+    port = int(os.environ.get('PORT', 5000))
+    app.run(host='0.0.0.0', port=port, debug=False)
