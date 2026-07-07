@@ -7,4 +7,4 @@ COPY . .
 ENV TF_CPP_MIN_LOG_LEVEL=3
 ENV PYTHONUNBUFFERED=1
 EXPOSE 5000
-CMD gunicorn backend.wsgi:app --bind 0.0.0.0:$PORT --timeout 120 --workers 1 --log-level debug
+CMD gunicorn run:app --bind 0.0.0.0:$PORT --timeout 120 --workers 1 --log-level debug
