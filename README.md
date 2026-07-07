@@ -20,16 +20,19 @@ The prefix before the underscore is the product name; the part after is the dama
 
 ## Deploy
 
-### Backend on Render
+### Backend on Render (Docker)
 
 1. Push this repo to GitHub.
 2. On [render.com](https://render.com), create a **Web Service**.
 3. Connect your GitHub repo.
 4. Set:
-   - **Root Directory**: (leave blank)
-   - **Build Command**: `pip install -r requirements.txt`
-   - **Start Command**: `gunicorn backend.wsgi:app`
-5. Deploy. Copy the `.onrender.com` URL.
+   - **Name**: `damage-classifier-api`
+   - **Region**: `Singapore`
+   - **Branch**: `main`
+   - **Runtime**: `Docker` (important — not Python)
+   - **Plan**: `Free`
+5. Click **Create Web Service**. Render will build using the `Dockerfile`.
+6. After deploy, copy the `.onrender.com` URL.
 
 ### Frontend on Vercel
 
