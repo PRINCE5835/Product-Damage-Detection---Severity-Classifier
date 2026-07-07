@@ -1,0 +1,159 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Shape-Aware Damage Classifier</title>
+<style>
+* {
+    margin: 0;
+    padding: 0;
+    box-sizing: border-box;
+}
+body {
+    font-family: Arial, Helvetica, sans-serif;
+    background: #1a1a2e;
+    color: #eee;
+    min-height: 100vh;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+}
+.wrap {
+    text-align: center;
+    width: 90%;
+    max-width: 500px;
+}
+h1 {
+    font-size: 26px;
+    margin-bottom: 20px;
+    font-weight: 700;
+    letter-spacing: 1px;
+}
+.inp-lbl {
+    display: block;
+    font-size: 14px;
+    color: #aaa;
+    margin-bottom: 6px;
+}
+#prd_inp {
+    width: 100%;
+    padding: 10px 14px;
+    border-radius: 8px;
+    border: 1px solid #555;
+    background: #16213e;
+    color: #eee;
+    font-size: 15px;
+    margin-bottom: 20px;
+    outline: none;
+}
+#prd_inp:focus {
+    border-color: #0f6;
+}
+.box {
+    border: 2px dashed #555;
+    border-radius: 16px;
+    padding: 40px 20px;
+    background: #16213e;
+    cursor: pointer;
+    transition: border 0.2s, background 0.2s;
+    min-height: 240px;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+}
+.box:hover, .box.drag {
+    border-color: #0f6;
+    background: #1a2744;
+}
+.box p {
+    font-size: 16px;
+    color: #999;
+    margin: 10px 0 0;
+}
+.box img {
+    max-width: 100%;
+    max-height: 300px;
+    border-radius: 8px;
+    display: block;
+}
+#res {
+    margin-top: 20px;
+    font-size: 20px;
+    font-weight: bold;
+    min-height: 30px;
+}
+</style>
+</head>
+<body>
+<div class="wrap">
+    <h1>Shape-Aware Damage Detector</h1>
+    <label class="inp-lbl" for="prd_inp">Enter Product Name (e.g., car, bottle)</label>
+    <input id="prd_inp" type="text" placeholder="car, bottle, box, phone, laptop...">
+    <div class="box" id="drop">
+        <p>Drop image here or click to select</p>
+    </div>
+    <div id="res"></div>
+</div>
+
+<script>
+const drop = document.getElementById('drop');
+const res = document.getElementById('res');
+const prd_inp = document.getElementById('prd_inp');
+let inp = document.createElement('input');
+inp.type = 'file';
+inp.accept = 'image/*';
+
+drop.addEventListener('click', () => inp.click());
+
+inp.addEventListener('change', () => {
+    if (inp.files.length) send(inp.files[0]);
+});
+
+drop.addEventListener('dragover', (e) => {
+    e.preventDefault();
+    drop.classList.add('drag');
+});
+
+drop.addEventListener('dragleave', () => {
+    drop.classList.remove('drag');
+});
+
+drop.addEventListener('drop', (e) => {
+    e.preventDefault();
+    drop.classList.remove('drag');
+    if (e.dataTransfer.files.length) send(e.dataTransfer.files[0]);
+});
+
+function send(file) {
+    let pn = prd_inp.value.trim();
+    if (!pn) {
+        res.textContent = 'enter a product name first';
+        return;
+    }
+    drop.innerHTML = '';
+    let prev = document.createElement('img');
+    prev.src = URL.createObjectURL(file);
+    prev.onload = () => URL.revokeObjectURL(prev.src);
+    drop.appendChild(prev);
+    res.textContent = 'classifying...';
+    let fd = new FormData();
+    fd.append('file', file);
+    fd.append('product_name', pn);
+    fetch('http://127.0.0.1:5000/predict', {
+        method: 'POST',
+        body: fd
+    })
+    .then(r => r.json())
+    .then(d => {
+        if (d.error) { res.textContent = d.error; return; }
+        res.textContent = d.product + ' -> ' + d.damage + ' (' + (d.confidence * 100).toFixed(1) + '%)';
+    })
+    .catch(() => {
+        res.textContent = 'error contacting server';
+    });
+}
+</script>
+</body>
+</html>

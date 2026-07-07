@@ -1,0 +1,9 @@
+venv/
+__pycache__/
+*.pyc
+*.h5
+dataset/*.jpg
+dataset/*.png
+dataset/*.jpeg
+dataset/train/
+dataset/val/

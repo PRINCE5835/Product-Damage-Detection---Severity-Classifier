@@ -1,0 +1,50 @@
+import os
+import sys
+import io
+import numpy as np
+from flask import Flask, request, jsonify
+from flask_cors import CORS
+from tensorflow.keras.models import load_model
+from tensorflow.keras.preprocessing.image import load_img, img_to_array
+
+os.environ['TF_CPP_MIN_LOG_LEVEL'] = '3'
+
+app = Flask(__name__)
+CORS(app)
+
+cls_names = ['minor', 'severe', 'completely_damaged']
+prd_map = {'car': 0, 'bottle': 1, 'box': 2, 'phone': 3, 'laptop': 4, 'chair': 5, 'table': 6, 'tv': 7, 'crate': 8, 'vase': 9}
+sz = 224
+mod_path = os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), 'model', 'damage_model.keras')
+
+if not os.path.exists(mod_path):
+    print('model not found at', mod_path, file=sys.stderr)
+    print('train it first: python model/train.py', file=sys.stderr)
+    sys.exit(1)
+
+mod = load_model(mod_path)
+
+@app.route('/predict', methods=['POST'])
+def predict():
+    if 'file' not in request.files:
+        return jsonify({'error': 'no file'}), 400
+    f = request.files['file']
+    if f.filename == '':
+        return jsonify({'error': 'empty file'}), 400
+    prd_nm = request.form.get('product_name', '')
+    prd_nm = prd_nm.strip().lower()
+    if prd_nm not in prd_map:
+        return jsonify({'error': 'unknown product: ' + prd_nm}), 400
+    buf = io.BytesIO(f.read())
+    img = load_img(buf, target_size=(sz, sz))
+    x = img_to_array(img)
+    x = np.expand_dims(x, axis=0) / 255.0
+    pi = np.array([[prd_map[prd_nm]]])
+    pred = mod.predict([x, pi])[0]
+    idx = int(np.argmax(pred))
+    label = cls_names[idx]
+    conf = float(pred[idx])
+    return jsonify({'damage': label, 'confidence': conf, 'product': prd_nm})
+
+if __name__ == '__main__':
+    app.run(host='0.0.0.0', port=5000, debug=False)
